@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useForm } from "../../contexts/FormContext";
 
 function Input({
     id,
@@ -17,36 +17,17 @@ function Input({
     disabled = false,
     helperText = "",
 }) {
+    const { state, dispatch } = useForm(); //dá acesso ao contexto global
+    const value = state.formData[name] || "";
+    const error = state.errors[name] || "";
     const isCheck = type === "checkbox" || type === "radio";
-    const [filled, setFilled] = useState(false);
-    const [error, setError] = useState("");
+    const filled = value.trim() !== ""; // true se tiver algo digitado
 
-    // Atualiza imediatamente o estado "filled" conforme digita
     const handleChange = (e) => {
-        const val = e.target.value;
-        setFilled(val.trim() !== ""); // true se tiver algo digitado
-        onChange && onChange(e); // mantém compatibilidade com o controle externo
-
-        if (type === "email") { //faz uma verificação para o formato do email digitado
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (val && !emailRegex.test(val)) {
-                setError("Digite um e-mail válido (ex: nome@dominio.com)");
-            } else {
-                setError("");
-            }
-        }
-        else if (name === "idade" || type === "tel") { //faz uma verificação para o formato de número digitado
-            const numberRegex = /^[0-9]{0,11}$/;
-            if (val && !numberRegex.test(val)) {
-                setError("Digite apenas números.");
-            }
-            else if (name === "idade" && val !== "" && (Number(val) < (min ?? 0) || Number(val) > (max ?? 999))) { //adiciona a lógica para definir um intervalo min e max
-                setError(`A idade deve estar entre ${min} e ${max} anos.`);
-            }
-            else {
-                setError("");
-            }
-        }
+        dispatch({
+            type: "UPDATE_FIELD",
+            payload: { name, value: e.target.value },
+        });
     };
 
     const borderColor =
@@ -95,16 +76,14 @@ function Input({
                     ${disabled ? "bg-gray-100 cursor-not-allowed opacity-70" : ""}
                   `}
             />
-            {helperText && (
+            {error && <small className="text-xs text-red-500">{error}</small>}
+            {!error && helperText && (
                 <small className="text-xs text-gray-500">{helperText}</small>
             )}
         </div>
     );
 }
 
-//type: text, number, color, date, email, tel, file, radio, checkbox
-//useState usado para ver se o campo está preenchido ou não e alterar as cores da borda
-/*para que o campo de idade registrasse os eventos de lógica utilizados foi necessário alterar 
-o type de number para text e usar o nome do input (idade) como referëncia */
-
 export default Input;
+
+//type: text, number, color, date, email, tel, file, radio, checkbox
